@@ -9,8 +9,21 @@ default:
 install *groups:
     {{root}}/scripts/install.sh {{groups}}
 
+# Install all groups (or named ones) into a single client target (see: just targets)
+install-to target *groups:
+    {{root}}/scripts/install.sh --target {{target}} {{groups}}
+
+# Remove repo symlinks from every client target
 uninstall:
     {{root}}/scripts/install.sh --uninstall
+
+# Remove repo symlinks from a single client target
+uninstall-from target:
+    {{root}}/scripts/install.sh --target {{target}} --uninstall
+
+# List supported client targets and whether each is present on this machine
+targets:
+    @{{root}}/scripts/install.sh --targets
 
 # Inventory: just list | just list --group homelab | just list --tag traefik | just list --status skeleton
 list *args:
