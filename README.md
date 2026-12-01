@@ -1,6 +1,6 @@
 # skills
 
-How I do things, as [Agent Skills](https://agentskills.io). One directory per pattern, one `SKILL.md` each. Works in Claude Code, Codex CLI, Kimi Code CLI, Gemini CLI and anything else that reads the spec.
+How I do things, as [Agent Skills](https://agentskills.io). One directory per pattern, one `SKILL.md` each. Works in Claude Code, Codex CLI, Kimi Code CLI, Gemini CLI, Antigravity (`agy` CLI / App / IDE), Hermes Agent and anything else that reads the spec.
 
 This is the pattern-library half of a two-repo setup. The private `context` repo holds who I am; this public repo holds how I do things. They're separate because the trust boundary is different.
 
@@ -9,11 +9,28 @@ This is the pattern-library half of a two-repo setup. The private `context` repo
 ```sh
 git clone https://github.com/colindomoney/skills ~/skills
 cd ~/skills
-just install                 # everything
-just install homelab mcp     # only these groups — per-machine install sets
+just install                         # everything, into every detected client
+just install homelab mcp             # only these groups — per-machine install sets
+just install-to hermes               # only one client target (or comma-separated: antigravity,agy)
+just install-to hermes homelab       # selected groups into one client without touching others
+just targets                         # list supported targets and whether each is present
+just uninstall                       # remove repo symlinks from all clients
+just uninstall-from hermes           # remove repo symlinks from one client
 ```
 
-Symlinks into `~/.agents/skills` (Codex, Kimi), `~/.claude/skills`, `~/.gemini/skills`. `git pull` is the update. Re-running `just install` with a different group set replaces the previous set.
+Symlinks into every detected target:
+
+| Target | Path | Client |
+|---|---|---|
+| `agents` | `~/.agents/skills` | Codex CLI, Kimi Code CLI (shared) |
+| `claude` | `~/.claude/skills` | Claude Code |
+| `gemini` | `~/.gemini/skills` | Gemini CLI (also read by `agy` CLI) |
+| `codex` | `~/.codex/skills` | older Codex builds |
+| `antigravity` | `~/.gemini/config/skills` | Antigravity App, IDE, and CLI (shared) |
+| `agy` | `~/.gemini/antigravity-cli/skills` | Antigravity CLI (`agy`) |
+| `hermes` | `~/.hermes/skills/personal` | Hermes Agent (grouped under the `personal` category) |
+
+`git pull` is the update. Re-running `just install` (or `just install-to <target>`) with a different group set replaces the previous set for the targeted client(s). Note: Hermes clips skill descriptions in its system-prompt index to `skills.index_desc_limit` (default 60 chars); raise that in `~/.hermes/config.yaml` if you want Hermes to see more trigger phrases.
 
 On a machine without `just`: `npx skills add colindomoney/skills`.
 
