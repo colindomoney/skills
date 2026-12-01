@@ -113,14 +113,14 @@ Hermes v0.23.0 rereads `config.yaml` by modification time and `.env` by content,
 - **Tavily credits run out.** The free tier is 1,000 credits, and extract uses them even with search elsewhere. Check `https://api.tavily.com/usage` before deciding. Changing backend is the fix once they're gone.
 - **Pull from ghcr.io on macOS.** Docker Hub pulls failed on the keychain credential helper. Switching registry avoids it; don't ask the user to unlock the keychain.
 - **Bind SearXNG to loopback.** A bare `8089:8080` publishes on every interface, including a public NIC.
-- **Don't take the interpreter path from `ls`.** A colour alias can put escape codes in the output. Use `.venv/bin/python` directly.
+- **Don't take the interpreter path from `ls`.** A colour alias can put escape codes in the output. Use `venv/bin/python` directly.
 
 ## Verify
 
 Run a real search through Hermes's own tool code. This doesn't touch the gateway:
 
 ```bash
-cd ~/.hermes/hermes-agent && .venv/bin/python - <<'E' 2>/dev/null
+cd ~/.hermes/hermes-agent && venv/bin/python - <<'E' 2>/dev/null
 import json
 from tools.web_tools import web_search_tool, _get_search_backend, _get_extract_backend
 print("search:", _get_search_backend(), "| extract:", _get_extract_backend())
