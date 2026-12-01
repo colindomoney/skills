@@ -86,8 +86,8 @@ def cmd_check(a):
         d = s["dir"].name
         if s["name"] != d:
             print(f'name/dir mismatch: {s["name"]} in {d}'); bad += 1
-        if s["group"] not in ("meta", ARCHIVE) and not d.startswith(s["group"] + "-"):
-            print(f'{d}: name should start with "{s["group"]}-"'); bad += 1
+        if s["group"] not in ("meta", ARCHIVE) and d != s["group"] and not d.startswith(s["group"] + "-"):
+            print(f'{d}: name should be "{s["group"]}" or start with "{s["group"]}-"'); bad += 1
         if not s["tags"]:
             print(f"{d}: no metadata.tags"); bad += 1
         if s["status"] not in ("live", "skeleton", "dormant"):
