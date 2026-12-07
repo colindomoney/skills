@@ -1,0 +1,19 @@
+# Folders excluded from Backblaze, relative to $HOME. Live on mbm4mini since 2026-12-06.
+# Undecided (still backed up): Backups/hermes, Library/Containers, Documents/ThinkingOfU
+Documents/Repos
+.local/share
+Library/Application Support/Tresorit
+Library/Android
+.android
+.hermes/backups
+Library/Application Support/Claude/vm_bundles
+.vscode
+.cursor
+.cache
+.rustup
+.nvm
+.npm
+.cargo
+.bun
+Library/pnpm
+Library/Application Support/app.cotypist.Cotypist/Models
