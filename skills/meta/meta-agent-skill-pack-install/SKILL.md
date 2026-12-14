@@ -1,23 +1,23 @@
 ---
 name: meta-agent-skill-pack-install
-description: Install third-party agent skill packs (plugins, marketplaces, SKILL.md folders) user-wide for Claude Code, Codex CLI and Google Antigravity (agy CLI), vetting each repo first and verifying discovery after. Use when asked to "install these skill packs", "add X's skills to Claude, Codex and agy", "install a plugin for all my agents", when running npx skills add, claude plugin install, codex plugin add or agy plugin install, or when working out which skills directory agy actually reads.
+description: Install third-party agent skill packs (plugins, marketplaces, SKILL.md folders) user-wide for Claude Code, Codex CLI, Google Antigravity (agy CLI) and Hermes Agent, vetting each repo first and verifying discovery after. Use when asked to "install these skill packs", "add X's skills to Claude, Codex and agy", "add them to Hermes too", "install a plugin for all my agents", when running npx skills add, claude plugin install, codex plugin add, agy plugin install or hermes skills install, or when working out which skills directory agy actually reads.
 license: MIT
 metadata:
   author: colindomoney
-  tags: "meta, claude-code, codex, antigravity, agy, skills-cli, plugins"
-  version: "0.1.0"
-  last-verified: "2026-12-13"
+  tags: "meta, claude-code, codex, antigravity, agy, hermes, skills-cli, plugins"
+  version: "0.2.0"
+  last-verified: "2026-12-14"
   status: live
 ---
 
-# Agent skill-pack install (Claude Code, Codex, agy)
+# Agent skill-pack install (Claude Code, Codex, agy, Hermes)
 
-Install skill packs at user level for three agents, in four phases: preflight (read only), plan (stop for approval), install (one pack at a time), verify. Use each agent's own plugin mechanism where the pack ships one. Use the `skills` CLI in `--copy` mode or a plain `cp -R` otherwise. The reason for `--copy`: the CLI's default symlink mode puts the real files in `~/.agents/skills`, which Codex and agy both read. A symlinked install for one agent would leak into the others and duplicate their plugin installs.
+Install skill packs at user level for four agents, in four phases: preflight (read only), plan (stop for approval), install (one pack at a time), verify. Use each agent's own plugin mechanism where the pack ships one. Use the `skills` CLI in `--copy` mode or a plain `cp -R` otherwise. The reason for `--copy`: the CLI's default symlink mode puts the real files in `~/.agents/skills`, which Codex and agy both read. A symlinked install for one agent would leak into the others and duplicate their plugin installs.
 
 ## When to use / when not to
 
 - Use when: installing someone else's skill pack or plugin globally for any of Claude Code, Codex CLI or agy.
-- Don't use when: installing your own skills from this repo. Use `just install` (symlinks).
+- Don't use when: installing your own skills from this repo. Use `just install <group>` to add or refresh one group's symlinks, or bare `just install` for a full resync that also prunes links to skills deleted from the repo.
 - Don't use when: setting up per-project skills. This skill is user scope only.
 
 ## The canonical form
@@ -32,6 +32,7 @@ Short version:
 | Claude Code | `claude plugin marketplace add <owner/repo>` then `claude plugin install <plugin>@<marketplace>` | `~/.claude/skills` (`claude-code`) |
 | Codex | `codex plugin marketplace add <owner/repo>` then `codex plugin add <plugin>@<marketplace>` | `~/.agents/skills` (`codex`) |
 | agy | `agy plugin install <git-url>`, which installs to `~/.gemini/config/plugins/<name>` | `~/.gemini/config/skills` (`antigravity`) |
+| Hermes | none: its own hub, `hermes skills install skills-sh/<owner>/<repo>/<path-to-skill> --yes </dev/null`, one skill per call | `~/.hermes/skills[/<category>]` (not a `skills` CLI target) |
 
 Run every `skills` CLI call as `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@latest add … --global --copy --yes`.
 
@@ -39,9 +40,10 @@ Run every `skills` CLI call as `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills
 
 1. **Preflight (read only).**
    - Record the versions of `node npx git claude codex agy` and `npx -y skills@latest --version`.
-   - Record `claude plugin list`, `claude plugin marketplace list`, `codex plugin list` (slow, allow at least 3 min) and `agy plugin list`.
+   - Record `claude plugin list`, `claude plugin marketplace list`, `codex plugin list` (slow, allow at least 3 min), `agy plugin list`, `hermes skills list`, `hermes skills tap list` and the `skills.external_dirs` list in `~/.hermes/config.yaml`.
+   - Hermes: read `~/.hermes/skills/.hub/lock.json` for each installed skill's `identifier`, so you know which pack it came from.
    - `ls -la` each directory in the map.
-   - Stop if any skills directory is itself a symlink (`[ -L dir ]`) or is managed by a dotfile manager (`chezmoi managed | grep -E '^\.(claude|agents|codex|gemini)'`, stow). Per-skill symlinks from this repo are fine: `just uninstall` removes only its own links.
+   - Stop if any skills directory is itself a symlink (`[ -L dir ]`) or is managed by a dotfile manager (`chezmoi managed | grep -E '^\.(claude|agents|codex|gemini)'`, stow). Per-skill symlinks from this repo are fine: `just install`/`just uninstall` only ever remove links that point into the repo, never real directories or other links.
    - Flag every pack that is already present. Compare existing copies to upstream with `diff -r`.
 2. **Re-derive the agy path on every agy version.** Don't trust README paths. Check:
    - `strings $(readlink -f $(command -v agy)) | grep -E 'gemini/config/skills|agents/skills'`
@@ -60,7 +62,7 @@ Run every `skills` CLI call as `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills
    - List the hooks and network endpoints.
    - List decisions for the user: upgrade vs leave existing, duplicate vs shared copy for agy.
    - Wait for an explicit go.
-5. **Install** one pack at a time across all three agents.
+5. **Install** one pack at a time across all four agents.
    - Order: packs that need no new marketplace first, then marketplace packs.
    - Never install a plugin and loose copies of the same pack for the same agent.
    - Where an agent has no plugin route, use the `skills` CLI `--copy`, passing explicit `--skill` names. Prefer the names in the plugin manifest's `skills[]` over everything a bare scan finds.
@@ -88,7 +90,13 @@ Run every `skills` CLI call as `DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills
 - **Plugin hooks run only if a manifest wires them up.** Read the manifests, not just the `hooks/` folder.
 - **`agy plugin install` converts Claude TOML commands into skills.** In some agy releases they don't show up.
 - **Skill-delivery sites (e.g. `https://archify.si`) serve zips from `/.well-known/agent-skills/index.json`, not from git.** Check each zip's sha256 against the index, and `diff -r` the contents against the GitHub repo.
+- **Before `install.sh` was fixed (2026-12-14), `just install <group>` removed every repo symlink and then relinked only `<group>`,** which silently dropped all the other groups from every agent. If an agent has lost its repo skills, run bare `just install` to restore them.
 - **`codex plugin list` queries remote marketplaces** and can take over 2 minutes.
+- **Hermes swaps in its own skill when a name matches one it ships.** `hermes skills install skills-sh/mattpocock/skills/skills/productivity/grill-me` installed `official/software-development/grill-me` (a different 4.6K file) and reported success. After each install, check the `identifier` in `.hub/lock.json`, or `diff` against upstream. Fix: `rm -rf` the folder, then `hermes skills install <raw SKILL.md URL at a pinned commit> --category <cat> --name <name> --force --yes </dev/null`.
+- **Hermes scans every install and blocks community skills with a CAUTION verdict.** Addy's `debugging-and-error-recovery` update was blocked for `const value = process.env;` in an example (rule `node_process_env`). Report it; `--force` only with the user's say-so.
+- **`hermes skills update <name>` skips skills with local edits** ("you have local edits"). It needs `--force`, which overwrites them. Leave them and list them.
+- **Hermes reads only `/.well-known/skills/index.json`, not the `/.well-known/agent-skills/` zip index** that sites like archify.si serve. Use the `skills` CLI instead: it has a Hermes target, `--agent hermes-agent` → `~/.hermes/skills` (skills CLI 1.10.1, `list-state.mjs`), e.g. `npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent hermes-agent --global --copy --yes`. Those installs list as source `local`, so `hermes skills check/update/uninstall` don't track them; update by re-running the CLI, remove with `rm -rf`.
+- **Hermes Desktop runs its own backend** and won't show skills installed after it started. Restart the whole app; the CLI (`hermes skills list`) reads disk and is current.
 - **`cp -R` into an existing skill directory nests the copy.** Check the target is absent, or use `rsync -a --delete`.
 
 ## Verify
@@ -111,4 +119,4 @@ Duplicates: list each agent's directories, extract the `name:` values, and repor
 
 - `references/agent-skill-dirs.md`: directory map and how each path was established.
 - `references/install-commands.md`: command shapes, the ACP probe, and the archive check.
-- Worked run, 2026-12-13: find-skills, mattpocock/skills, addyosmani/agent-skills, tt-a1i/archify, nicobailon/visual-explainer.
+- Worked run, 2026-12-13: find-skills, mattpocock/skills, addyosmani/agent-skills, tt-a1i/archify, nicobailon/visual-explainer. Hermes added 2026-12-14.

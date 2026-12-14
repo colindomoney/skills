@@ -4,10 +4,14 @@
 #
 #   install.sh [GROUP...]                       install groups to all found clients
 #   install.sh --target CLIENT [GROUP...]       install only to CLIENT (repeatable or comma-separated)
-#   install.sh --uninstall                      remove repo symlinks from all clients
+#   install.sh --uninstall [GROUP...]           remove repo symlinks (all, or only GROUP's) from all clients
 #   install.sh --target CLIENT --uninstall      remove repo symlinks only from CLIENT
 #   install.sh --targets                        list supported client targets and status
 #   install.sh --list [GROUP...]                show skills that would be installed
+#
+# With no GROUP, install is a full resync: every repo symlink is removed first,
+# so skills deleted from the repo disappear. With GROUP(s), only those groups'
+# symlinks are refreshed; other groups' links are never touched.
 #
 # Repo layout is skills/<group>/<name>/SKILL.md. Clients scan one flat level
 # (or one category level in Hermes), so every skill is flattened to
@@ -74,15 +78,23 @@ selected() {
   for g in "$@"; do python3 "$PY" list --group "$g" --paths; done
 }
 
+# Remove repo symlinks whose target is under one of the given prefixes
+# (default: the whole repo). Real directories and foreign links are never touched.
 uninstall() {
-  local entry d prune l
+  local entry d prune l t pfx
+  local prefixes=("$@")
+  (( ${#prefixes[@]} )) || prefixes=("$ROOT/")
   for entry in "${ACTIVE_TARGETS[@]}"; do
     IFS='|' read -r _ d _ prune <<< "$entry"
     [[ -d "$d" ]] || continue
     for l in "$d"/*; do
       # `if`, not `&&`: a false test on the last entry would make the function
       # return 1 and trip `set -e` at the call site.
-      if [[ -L "$l" && "$(readlink "$l")" == "$ROOT"/* ]]; then rm "$l"; echo "rm     $l"; fi
+      [[ -L "$l" ]] || continue
+      t="$(readlink "$l")"
+      for pfx in "${prefixes[@]}"; do
+        if [[ "$t" == "$pfx"* ]]; then rm "$l"; echo "rm     $l"; break; fi
+      done
     done
     if [[ "$prune" == "1" ]]; then rmdir "$d" 2>/dev/null || true; fi
   done
@@ -97,7 +109,7 @@ while (( $# > 0 )); do
     --uninstall|uninstall) ACTION="uninstall"; shift ;;
     --list|list)           ACTION="list"; shift ;;
     --targets|targets)     ACTION="targets"; shift ;;
-    --help|-h)             sed -n '2,27p' "$0"; exit ;;
+    --help|-h)             sed -n '2,30p' "$0"; exit ;;
     -t|--target)
       (( $# >= 2 )) || { echo "missing argument for $1" >&2; exit 1; }
       IFS=',' read -r -a _parts <<< "$2"
@@ -136,14 +148,18 @@ else
   done
 fi
 
+# Link-target prefixes for the selected groups (empty = whole repo).
+GROUP_PREFIXES=()
+for g in ${SKILL_GROUPS[@]+"${SKILL_GROUPS[@]}"}; do GROUP_PREFIXES+=("$ROOT/skills/$g/"); done
+
 if [[ "$ACTION" == "uninstall" ]]; then
-  uninstall
+  uninstall ${GROUP_PREFIXES[@]+"${GROUP_PREFIXES[@]}"}
   exit
 fi
 
-# Re-installing with a different group set should drop what's no longer selected
-# from the targeted client(s) without touching other clients.
-uninstall >/dev/null
+# Refresh only what is being installed: the whole repo with no groups (so
+# deleted skills are pruned), otherwise just the named groups' links.
+uninstall ${GROUP_PREFIXES[@]+"${GROUP_PREFIXES[@]}"} >/dev/null
 
 PATHS=(); while IFS= read -r p; do PATHS+=("$p"); done < <(selected ${SKILL_GROUPS[@]+"${SKILL_GROUPS[@]}"})
 group_suffix=""

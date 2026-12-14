@@ -1,12 +1,13 @@
-# User-level skill directories (verified 2026-12-13)
+# User-level skill directories (verified 2026-12-13; Hermes 2026-12-14)
 
-Versions: claude 2.1.346, codex-cli 0.177.4, agy 1.5.30, skills CLI 1.10.1.
+Versions: claude 2.1.346, codex-cli 0.177.4, agy 1.5.30, skills CLI 1.10.1, Hermes Agent v1.0.3+408.
 
 | Agent | Reads | Precedence / notes | skills CLI `--agent` → `--global` target |
 |---|---|---|---|
 | Claude Code | `~/.claude/skills/<name>/SKILL.md` | Plugin skills are namespaced `plugin:skill` | `claude-code` → `~/.claude/skills` |
 | Codex CLI | `~/.agents/skills`, `~/.codex/skills` | Both are read, and a name in both is listed twice. Plugin skills are namespaced. | `codex` → `~/.agents/skills` |
 | agy (Antigravity CLI) | `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills` | On a clash the `~/.gemini` copy wins. Plugins install to `~/.gemini/config/plugins/<name>` | `antigravity` → `~/.gemini/config/skills` |
+| Hermes Agent | `~/.hermes/skills/**` (any depth, so `<category>/<name>/SKILL.md` works) plus every path in `skills.external_dirs` in `~/.hermes/config.yaml` | Hub installs are recorded in `~/.hermes/skills/.hub/lock.json`; `hermes skills list` shows source `local` for hand copies and `external` for `external_dirs` | `hermes-agent` → `~/.hermes/skills` (prefer `hermes skills install`, which scans and tracks updates) |
 
 Paths that do **not** work for agy 1.5.30: `~/.gemini/antigravity/skills` and `~/.gemini/antigravity-cli/skills`.
 

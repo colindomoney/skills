@@ -53,6 +53,28 @@ curl -sS https://SITE/.well-known/agent-skills/index.json -o index.json
 # then diff -rq against the installed dir and the GitHub repo folder
 ```
 
+## Hermes Agent route (own hub, one skill per call)
+
+```zsh
+# identifier = skills-sh/<owner>/<repo>/<path to the skill folder>
+for n in ${=NAMES}; do
+  hermes skills install skills-sh/mattpocock/skills/skills/engineering/$n --category mattpocock --yes </dev/null
+done
+hermes skills install skills-sh/addyosmani/agent-skills/skills/source-driven-development --yes </dev/null
+hermes skills install skills-sh/vercel-labs/skills/skills/find-skills --yes </dev/null
+# raw URL, pinned to a commit; --name when the URL path alone is not enough
+hermes skills install https://raw.githubusercontent.com/mattpocock/skills/<sha>/skills/productivity/grill-me/SKILL.md \
+  --category mattpocock --name grill-me --force --yes </dev/null
+# preview without installing
+hermes skills inspect skills-sh/mattpocock/skills/skills/engineering/tdd
+# updates: check, then update by name (skips skills with local edits)
+hermes skills check; hermes skills update <name>
+# packs Hermes cannot fetch (zip well-known index): use the skills CLI's Hermes target
+DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills@latest add https://archify.si --skill archify --skill archify-pr --agent hermes-agent --global --copy --yes
+```
+
+Verify with `hermes skills list | grep <name>` and the `identifier` in `~/.hermes/skills/.hub/lock.json`.
+
 ## agy slash-command probe (ACP)
 
 ```bash
