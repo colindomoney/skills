@@ -47,7 +47,9 @@ done
 if command -v lsof >/dev/null; then
   lsof -nP -R -a -d txt -c herdr -c Herdr -c sheprd -c hc |
     grep -Ei '/(herdr(-core|-app)?|hc|sheprd(-acp|-notify)?)$' || :
-  lsof -nP -U | awk 'tolower($1) ~ /^(herdr|sheprd|hc$)/ && /\.sock$/ && !/herdr-ssh-/ {print $1,$2,$NF}' | sort -u
+  # No awk here: skill loaders replace dollar-digit fields with the slash command's arguments.
+  lsof -nP -U | grep -Ei '^(herdr|sheprd|hc )' | grep '\.sock$' | grep -v '/herdr-ssh-' |
+    while read -r cmd pid rest; do printf '%s %s %s\n' "$cmd" "$pid" "${rest##* }"; done | sort -u
 else
   ps -eo pid,ppid,comm | grep -Ei 'herdr|sheprd| hc$' || :
 fi
@@ -59,7 +61,7 @@ Inspect executable provenance before running unfamiliar binaries. Check `herdr -
 | Layer | What proves ownership |
 |---|---|
 | Original Herdr | TUI and server share the herdr executable. Look for herdr.sock, herdr-client.sock and session.json under the Herdr config directory. Use `herdr status server` when supported. |
-| New core | Look for default.sock, a holder socket and terminals.json under the selected core session. Check `hc server status` first. With a running core, use `hc ls --table` and `hc machine ls`. |
+| New core | Look for default.sock, a holder socket and terminals.json under the selected core session. Check `hc server status` first. With a running core, use `hc ls --table` (0.1.23+; plain `hc ls` on older cores) and `hc machine ls`. |
 | Official Herdr App | Look for Herdr.app, its herdr-app socket and a core client child. Check the space and terminal IDs in the active session. |
 | Sheprd | Check its running app with `sheprd status` and `sheprd host list` after checking help. Inspect the terminal backend per pane. Its own control.sock is separate from either terminal daemon. |
 
