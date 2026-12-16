@@ -16,6 +16,7 @@ Hermes Agent and its companion services run as long-lived processes in one tmux 
 
 ## When to use / when not to
 
+- Scope: hermes.home only (the Mac that runs the Hermes agent "Jeffrey" under tmux, workspace `~/Documents/Jeffrey_Workspace`). Not the laptops: they run a local-only Hermes from `~/.hermes` and use the shared Obsidian vault directly.
 - Use when: starting, restarting or upgrading Hermes on the Mac host (hermes), adding a service to the stack, or diagnosing a pane that died, a port conflict, or LAN-only network failures from Hermes tools.
 - Don't use when: Hermes runs in a container or on Linux, or for model/provider config (`hermes-lmstudio-provider`).
 
