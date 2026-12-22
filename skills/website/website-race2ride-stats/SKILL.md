@@ -78,7 +78,7 @@ R2R_STATS_URL='https://race2ride.app/api/stats/history?days=90' scripts/r2r-stat
 | `meditation` | `last_session_min`, `sessions_7d`, `minutes_7d` | latest session; the 7-day counts cover today and the six days before (Europe/London), not the week ending at `as_of` |
 
 | `last_session` | `type`, `name`, `duration_min`, `distance_km`, `load` | the latest Garmin activity only |
-| `recent_sessions` | as `last_session`, plus `id`, `source` | every Garmin activity from today and the six days before, oldest first. Added after v1.0.6; until that release is live, use `.activities` from `history?days=7` |
+| `recent_sessions` | as `last_session`, plus `id`, `source` | every Garmin activity from today and the six days before, oldest first. Live since v1.0.7 |
 
 A whole block is `null` when that source has never had a reading.
 
