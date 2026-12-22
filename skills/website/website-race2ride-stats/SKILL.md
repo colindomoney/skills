@@ -5,19 +5,20 @@ license: MIT
 metadata:
   author: colindomoney
   tags: "website, race2ride, 1password, curl, json"
-  version: "0.1.0"
-  last-verified: "2026-11-27"
+  version: "0.2.0"
+  last-verified: "2026-12-22"
   status: live
 ---
 
 # Race2Ride stats feed
 
-One read-only GET returns the board's headline numbers. It is the only part of race2ride.app's API that takes a token instead of a login session, and that is deliberate: nothing else on `/api` is reachable without the owner's browser session, and this skill must not be used to look for a way round that.
+Two read-only GETs: `/api/stats` returns the board's headline numbers and `/api/stats/history` returns them day by day. They are the only part of race2ride.app's API that take a token instead of a login session, and that is deliberate: nothing else on `/api` is reachable without the owner's browser session, and this skill must not be used to look for a way round that.
 
 ## When to use / when not to
 
 - Use when: you need the current headline numbers (latest weight, fitness/form, last night's sleep, latest ketone reading, recent meditation) from anywhere with `op` or the token.
-- Don't use when: you need history, a date range, a specific metric series or a day's detail. The feed has no parameters. Those live behind the logged-in site (`/timeline`, `/charts`); there is no token route to them, by policy.
+- Use the history route (below) for trends over 1 to 365 days, with the same token.
+- Don't use when: you need an arbitrary metric series or intraday detail. Those live behind the logged-in site (`/timeline`, `/charts`); there is no token route to them, by policy.
 
 ## The canonical form
 
@@ -48,6 +49,17 @@ A real reply (2026-11-27):
  "meditation":{"as_of":"2026-11-20","last_session_min":10.0,"sessions_7d":0,"minutes_7d":0.0}}
 ```
 
+## History
+
+```bash
+R2R_STATS_URL='https://race2ride.app/api/stats/history?days=90' scripts/r2r-stats.sh '.days[-7:]'
+```
+
+- `days` is the only parameter: a whole number from 1 to 365, default 90, anything else is a 400. There is no `since`; it is ignored.
+- `days[]` has one row per Europe/London day, oldest first, today last: weight, sleep, fitness/fatigue/form, training load, steps, resting HR, nutrition, ketosis, meditation, activity count. Null means nothing was recorded that day.
+- `activities[]`, `meditation_sessions[]` and `ketone_readings[]` hold the individual events in the range.
+- No replay: 503 when the aggregator is down.
+
 ## Fields
 
 | Block | Field | Meaning |
@@ -65,6 +77,9 @@ A real reply (2026-11-27):
 | `ketosis` | `ketones_mmol`, `glucose_mmol`, `gki` | latest ketone reading, with the glucose and GKI readings stored nearest to it (null if none); all rounded to 1 dp |
 | `meditation` | `last_session_min`, `sessions_7d`, `minutes_7d` | latest session; the 7-day counts cover today and the six days before (Europe/London), not the week ending at `as_of` |
 
+| `last_session` | `type`, `name`, `duration_min`, `distance_km`, `load` | the latest Garmin activity only |
+| `recent_sessions` | as `last_session`, plus `id`, `source` | every Garmin activity from today and the six days before, oldest first. Live since v1.0.7 |
+
 A whole block is `null` when that source has never had a reading.
 
 ## Behaviour (probed 2026-11-27)
@@ -81,6 +96,8 @@ A whole block is `null` when that source has never had a reading.
 
 ## Gotchas
 
+- `load` is Garmin's own training load, worked out from heart rate. It is not a cycling TSS, so a short hard run can outscore a longer easy ride. Don't rescale it.
+- `sources[].last_sync_ok` means the connector ran without error, not that new data arrived. Judge freshness by each block's `at` and `days_since_reading`: Muse sessions and Ultrahuman nights can reach their vendors hours or days late.
 - Blocks go stale independently. Always read `as_of` before quoting a number as "today": in the sample above weight was four months old and ketosis over a year old. Say how old it is. `fitness.as_of` is the exception: it is always today because the model decays forward, so it tells you nothing about freshness.
 - The 401 body is empty. Don't try to parse it; check the status (the script exits 2 and prints it).
 - A 200 can be a replay. When the aggregator is unreachable the site serves the last good reply, so an old `generated_at` means the backend is down, not that the data is fresh.
