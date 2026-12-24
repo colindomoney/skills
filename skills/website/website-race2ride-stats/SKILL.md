@@ -1,12 +1,12 @@
 ---
 name: website-race2ride-stats
-description: Read Colin's live Race2Ride health and fitness numbers (weight, 7-day trend, fitness/fatigue/form, sleep score, ketones and GKI, meditation) from the race2ride.app /api/stats JSON feed, with the bearer token pulled from 1Password by the op CLI. Use when asked "what's my weight", "how did I sleep", "what's my form", "pull my Race2Ride stats", "call the stats endpoint", or when building a widget, TRMNL screen, report or script on top of race2ride.app data.
+description: Read Colin's live Race2Ride health and fitness numbers (weight, 7-day trend, fitness/fatigue/form, sleep, steps, recovery, ketones and GKI, meditation) from the race2ride.app /api/stats JSON feed, with the bearer token pulled from 1Password by the op CLI. Use when asked "what's my weight", "how did I sleep", "how many steps", "what's my recovery", "what's my form", "pull my Race2Ride stats", "call the stats endpoint", or when building a widget, TRMNL screen, report or script on top of race2ride.app data.
 license: MIT
 metadata:
   author: colindomoney
   tags: "website, race2ride, 1password, curl, json"
-  version: "0.2.0"
-  last-verified: "2026-12-22"
+  version: "0.3.0"
+  last-verified: "2026-12-24"
   status: live
 ---
 
@@ -56,7 +56,7 @@ R2R_STATS_URL='https://race2ride.app/api/stats/history?days=90' scripts/r2r-stat
 ```
 
 - `days` is the only parameter: a whole number from 1 to 365, default 90, anything else is a 400. There is no `since`; it is ignored.
-- `days[]` has one row per Europe/London day, oldest first, today last: weight, sleep, fitness/fatigue/form, training load, steps, resting HR, nutrition, ketosis, meditation, activity count. Null means nothing was recorded that day.
+- `days[]` has one row per Europe/London day, oldest first, today last: weight, sleep, fitness/fatigue/form, training load, steps and movement, recovery, sleep stages, resting HR, nutrition, ketosis, meditation, activity count. Null means nothing was recorded that day.
 - `activities[]`, `meditation_sessions[]` and `ketone_readings[]` hold the individual events in the range.
 - No replay: 503 when the aggregator is down.
 
@@ -74,9 +74,14 @@ R2R_STATS_URL='https://race2ride.app/api/stats/history?days=90' scripts/r2r-stat
 | | `trend_14d` | 14 values, 7-day rolling mean per day, oldest first, ending at `as_of`; null on days with no mean |
 | `fitness` | `fitness`, `fatigue`, `form` | performance management chart from daily training load: CTL, ATL, TSB (form = fitness minus fatigue). The model runs to today, so `as_of` is today even with no recent training |
 | `sleep` | `score`, `duration_min` | the latest sleep window; `as_of` is the local day it ended; either value can be null |
+| | `deep_min`, `rem_min`, `light_min`, `awake_min`, `efficiency_pct` | that night's stages |
 | `ketosis` | `ketones_mmol`, `glucose_mmol`, `gki` | latest ketone reading, with the glucose and GKI readings stored nearest to it (null if none); all rounded to 1 dp |
 | `meditation` | `last_session_min`, `sessions_7d`, `minutes_7d` | latest session; the 7-day counts cover today and the six days before (Europe/London), not the week ending at `as_of` |
-
+| `activity` | `steps`, `active_minutes`, `inactive_minutes`, `movement_index` | the latest day the Ultrahuman ring counted steps on |
+| | `day_complete` | false while that day is today and the totals are still growing |
+| | `steps_mean_7d` | mean of the seven days before today that have a count |
+| `recovery` | `recovery_index`, `recovery_mean_7d` | Ultrahuman's recovery score, 0 to 100, and its 7-day mean |
+| | `night_hrv_ms`, `skin_temp_dev_c`, `morning_alertness_min`, `vo2max` | overnight HRV; skin temperature against the ring's own baseline; minutes to full alertness after waking (lower is better); the ring's VO2 max estimate, not Garmin's |
 | `last_session` | `type`, `name`, `duration_min`, `distance_km`, `load` | the latest Garmin activity only |
 | `recent_sessions` | as `last_session`, plus `id`, `source` | every Garmin activity from today and the six days before, oldest first. Live since v1.0.7 |
 
@@ -96,6 +101,9 @@ A whole block is `null` when that source has never had a reading.
 
 ## Gotchas
 
+- Steps come from the Ultrahuman ring since v1.0.8 (2026-12-24). Before that they were Garmin's, which only counted while the watch was on, so any step figure or verdict saved from the feed before then is far too low. The history was reloaded from the ring back to 2026-01-01.
+- Never judge today's steps: when `activity.day_complete` is false, use `steps_mean_7d` or yesterday's row in the history.
+- There is no stress score. Ultrahuman's API does not send one.
 - `load` is Garmin's own training load, worked out from heart rate. It is not a cycling TSS, so a short hard run can outscore a longer easy ride. Don't rescale it.
 - `sources[].last_sync_ok` means the connector ran without error, not that new data arrived. Judge freshness by each block's `at` and `days_since_reading`: Muse sessions and Ultrahuman nights can reach their vendors hours or days late.
 - Blocks go stale independently. Always read `as_of` before quoting a number as "today": in the sample above weight was four months old and ketosis over a year old. Say how old it is. `fitness.as_of` is the exception: it is always today because the model decays forward, so it tells you nothing about freshness.
